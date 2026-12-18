@@ -4,6 +4,7 @@
  * Mix helpers remain available for experiments; public pages use date sort.
  */
 import type { Article } from '@/data/articles';
+import { isBannedStockPhoto } from '@/lib/visual-fallback';
 import { inferEditorialFocus, type EditorialFocus } from '@/lib/newsroom/diversity-guard';
 import { sortArticlesByPublishedDate } from '@/lib/article-utils';
 
@@ -40,6 +41,7 @@ const COMMODITY_RE =
 function isWeakIllustrationUrl(url: string): boolean {
   const u = url.toLowerCase();
   // SP-A-084 curated stock banners (spfb=1) are intentional display assets.
+  if (isBannedStockPhoto(url)) return true;
   if (/[?&]spfb=1(?:&|$)/.test(u) || /\/media\/fallbacks\//i.test(u)) return false;
   return (
     /avatar|logo|icon|favicon|sprite|emoji|gravatar|placeholder/i.test(u) ||

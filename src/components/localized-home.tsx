@@ -10,6 +10,7 @@ import {
   type LocalizationLanguage,
 } from '@/lib/i18n/locales';
 import { displayHeroUrl } from '@/lib/homepage-editorial-mix';
+import { assignFallbackAssets } from '@/lib/visual-fallback';
 import { inferPublicCategory } from '@/lib/public-labels';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,12 @@ export function LocalizedHome({ language }: { language: LocalizationLanguage }) 
   const locs = listPublishedLocalizations(language);
   const articles = getAllArticles();
   const byId = new Map(articles.map((a) => [a.id, a]));
+
+  const fallbackMap = assignFallbackAssets(
+    locs
+      .map((loc) => byId.get(loc.articleId))
+      .filter((a): a is NonNullable<typeof a> => Boolean(a)),
+  );
 
   const rows = locs
     .map((loc) => {
@@ -63,6 +70,7 @@ export function LocalizedHome({ language }: { language: LocalizationLanguage }) 
                       tags={canon.tags}
                       summary={loc.localizedExcerpt || canon.summary}
                       agentId={canon.agentId}
+                      fallbackSpec={fallbackMap.get(canon.slug)}
                       className="h-[72px] w-[100px] sm:h-[88px] sm:w-[124px]"
                     />
                   </Link>

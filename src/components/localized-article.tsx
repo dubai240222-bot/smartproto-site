@@ -183,7 +183,7 @@ export function LocalizedArticlePage({
               tags={canon.tags}
               summary={loc.localizedExcerpt || canon.summary}
               agentId={canon.agentId}
-              imageUrl={hero ? displayHeroUrl(canon) || hero : undefined}
+              imageUrl={displayHeroUrl(canon)}
               aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
               compactFallback={!hero}
             />
