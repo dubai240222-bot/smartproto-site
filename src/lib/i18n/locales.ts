@@ -46,6 +46,8 @@ export type LocaleUi = {
   navNews: string;
   navArchive: string;
   navScout: string;
+  navContact: string;
+  footerContact: string;
   backHome: string;
   contents: string;
   category: string;
@@ -78,6 +80,8 @@ export const LOCALE_UI: Record<AppLocale, LocaleUi> = {
     navNews: 'Новости',
     navArchive: 'Архив',
     navScout: 'Прислать находку',
+    navContact: 'Написать нам',
+    footerContact: 'Обратная связь',
     backHome: 'На главную',
     contents: 'Содержание',
     category: 'Категория',
@@ -109,6 +113,8 @@ export const LOCALE_UI: Record<AppLocale, LocaleUi> = {
     navNews: 'News',
     navArchive: 'Archive',
     navScout: 'Tip a find',
+    navContact: 'Contact',
+    footerContact: 'Write to the desk',
     backHome: 'Back to home',
     contents: 'Contents',
     category: 'Category',
@@ -140,6 +146,8 @@ export const LOCALE_UI: Record<AppLocale, LocaleUi> = {
     navNews: 'Haberler',
     navArchive: 'Arşiv',
     navScout: 'Bulgu gönder',
+    navContact: 'Bize yazın',
+    footerContact: 'İletişim',
     backHome: 'Ana sayfaya dön',
     contents: 'İçindekiler',
     category: 'Kategori',

@@ -269,6 +269,12 @@ export function Header({
             </>
           ) : null}
           <Link
+            href="/contact"
+            className="text-[var(--muted)] transition hover:text-[var(--accent)]"
+          >
+            {ui.navContact}
+          </Link>
+          <Link
             href={scoutHref}
             className="text-[var(--muted)] transition hover:text-[var(--accent)]"
           >

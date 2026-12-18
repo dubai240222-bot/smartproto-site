@@ -56,3 +56,4 @@ data/worker-state.json
 data/prod-retention-snap/
 data/prod-media-snap/
 data/spa072-test.db*
+data/contact/
