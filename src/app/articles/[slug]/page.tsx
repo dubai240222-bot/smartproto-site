@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Clock } from 'lucide-react';
-import { getAllArticles, getArticleBySlug, type Article } from '@/data/articles';
+import { getAllArticles, getArticleBySlug } from '@/data/articles';
 import { MediaPlaceholder, MediaThumb } from '@/components/media-placeholder';
 import { InterestRating } from '@/components/interest-rating';
 import { formatPublishedAt, getRelatedArticles } from '@/lib/article-utils';
@@ -16,7 +16,16 @@ import { inferPublicCategory } from '@/lib/public-labels';
 import { displayHeroUrl, preferExactHeroUrl } from '@/lib/homepage-editorial-mix';
 import { disclosureSources } from '@/lib/source-label';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { AdRail } from '@/components/ad-rail';
+import {
+  ArticlePager,
+  BackToTop,
+  MarkArticleRead,
+  ReadBadge,
+} from '@/components/article-reading';
 import { articleSwitcherLinks, buildArticleLanguageAlternates } from '@/lib/i18n/article-alternates';
+import { buildArticleNeighbors } from '@/lib/article-neighbors';
+import { localeArticlePath, LOCALE_UI } from '@/lib/i18n/locales';
 
 // SP-A-056: render per request (both storage modes) so a newly published
 // article — from SQLite on Hetzner, or freshly rebuilt JSON on Vercel — is
@@ -115,9 +124,30 @@ export default async function ArticlePage({
     notFound();
   }
 
-  const relatedArticles = getRelatedArticles(article.slug, 3, getAllArticles());
+  const ui = LOCALE_UI.ru;
+  const allArticles = getAllArticles();
+  const relatedArticles = getRelatedArticles(article.slug, 3, allArticles);
+  const neighbors = buildArticleNeighbors({
+    currentSlug: article.slug,
+    items: allArticles.map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      href: localeArticlePath('ru', a.slug),
+      publishedAt: a.publishedAt,
+    })),
+  });
+  const pagerLabels = {
+    previous: ui.prevArticle,
+    next: ui.nextArticle,
+    alreadyRead: ui.alreadyRead,
+    archiveEnd: ui.archiveEnd,
+    backToTop: ui.backToTop,
+    nav: ui.articleNav,
+  };
   const headings = extractHeadings(article.content);
   const showToc = headings.length >= 3;
+  const extraImages = (article.images || []).filter((i) => i.role !== 'hero');
+  const heroUrl = article.images?.find((i) => i.role === 'hero')?.url || article.imageUrl;
 
   let headingCounter = 0;
 
@@ -185,15 +215,79 @@ export default async function ArticlePage({
 
   const contentBlocks = article.content.split('\n\n').filter(Boolean);
 
-  // SP-A-060: desktop container widened from 680px to a modern editorial
-  // width; body copy still caps out at a comfortable reading measure inside
-  // the left column, right rail holds the visual/related column so wide
-  // screens don't just show empty gutters either side of a narrow strip.
+  const relatedBlock =
+    relatedArticles.length > 0 ? (
+      <section>
+        <h2 className="mb-4 font-serif text-lg font-bold text-[var(--text)]">{ui.related}</h2>
+        <div className="space-y-5">
+          {(() => {
+            const fallbackMap = assignFallbackAssets(relatedArticles);
+            const usedExact = new Set<string>();
+            return relatedArticles.map((rel) => {
+              const display = displayHeroUrl(rel);
+              let imageUrl = display || undefined;
+              if (imageUrl) {
+                if (usedExact.has(imageUrl)) imageUrl = undefined;
+                else usedExact.add(imageUrl);
+              }
+              const fb =
+                fallbackMap.get(rel.slug) ||
+                resolveVisualFallback({
+                  slug: rel.slug,
+                  title: rel.title,
+                  category: rel.category,
+                  tags: rel.tags,
+                  summary: rel.summary,
+                  agentId: rel.agentId,
+                });
+              return (
+                <Link
+                  key={rel.slug}
+                  href={`/articles/${rel.slug}`}
+                  className="group flex gap-3 border-b border-[var(--border)] pb-5 last:border-b-0"
+                >
+                  <MediaThumb
+                    imageUrl={imageUrl}
+                    slug={rel.slug}
+                    title={rel.title}
+                    category={rel.category}
+                    tags={rel.tags}
+                    summary={rel.summary}
+                    agentId={rel.agentId}
+                    fallbackSpec={imageUrl ? undefined : fb}
+                    className="h-16 w-16 aspect-square"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
+                      {inferPublicCategory({
+                        category: rel.category,
+                        title: rel.title,
+                        tags: rel.tags,
+                        summary: rel.summary,
+                      })}
+                    </div>
+                    <h3 className="mt-0.5 line-clamp-2 font-serif text-sm font-bold leading-snug text-[var(--text)] group-hover:text-[var(--accent)]">
+                      {rel.title}
+                      <ReadBadge slug={rel.slug} label={ui.alreadyRead} />
+                    </h3>
+                    <div className="mt-1 text-[10px] text-[var(--muted)]">
+                      {formatPublishedAt(rel.publishedAt)} • {rel.readTime}
+                    </div>
+                  </div>
+                </Link>
+              );
+            });
+          })()}
+        </div>
+      </section>
+    ) : null;
+
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--text)] py-8 transition-colors">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Navigation back button */}
-        <div className="mb-6 mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+    <main className="min-h-screen bg-[var(--bg)] py-8 text-[var(--text)] transition-colors">
+      <MarkArticleRead slug={article.slug} />
+      <BackToTop label={ui.backToTop} />
+      <div className="mx-auto w-full max-w-[1580px] px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
             className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--muted)] transition hover:text-[var(--text)]"
@@ -210,20 +304,19 @@ export default async function ArticlePage({
           />
         </div>
 
-        {/* Wide editorial column (was 680px) */}
-        <article className="max-w-5xl mx-auto">
+        <article>
           {/* 1. Category */}
           <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
             {article.category}
           </div>
 
           {/* 2. Title */}
-          <h1 className="mt-3 max-w-3xl font-serif text-3xl font-bold leading-tight text-[var(--text)] sm:text-4xl lg:text-5xl">
+          <h1 className="mt-3 font-serif text-3xl font-bold leading-tight text-[var(--text)] sm:text-4xl lg:text-5xl">
             {article.title}
           </h1>
 
           {/* 3. Lead */}
-          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-[var(--muted)]">
+          <p className="mt-4 text-lg leading-relaxed text-[var(--muted)]">
             {article.summary}
           </p>
 
@@ -263,51 +356,41 @@ export default async function ArticlePage({
             </span>
           </div>
 
-          {/* 5. Hero image — real photo when present; compact editorial fallback when not. */}
-          {(() => {
-            const hero = article.images?.find((i) => i.role === 'hero')?.url || article.imageUrl;
-            const extras = (article.images || []).filter((i) => i.role !== 'hero');
-            return (
-              <>
-                <div className={hero ? 'my-8' : 'my-5'}>
-                  <MediaPlaceholder
-                    slug={article.slug}
-                    category={article.category}
-                    title={article.title}
-                    tags={article.tags}
-                    summary={article.summary}
-                    agentId={article.agentId}
-                    imageUrl={preferExactHeroUrl(article)}
-                    description={hero ? 'Иллюстрация к материалу' : undefined}
-                    aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
-                    compactFallback={!hero}
-                  />
+          <div className={heroUrl ? 'my-8' : 'my-5'}>
+            <MediaPlaceholder
+              slug={article.slug}
+              category={article.category}
+              title={article.title}
+              tags={article.tags}
+              summary={article.summary}
+              agentId={article.agentId}
+              imageUrl={preferExactHeroUrl(article)}
+              description={heroUrl ? 'Иллюстрация к материалу' : undefined}
+              aspectRatio={heroUrl ? 'aspect-[16/8]' : 'aspect-[16/7]'}
+              compactFallback={!heroUrl}
+            />
+          </div>
+          {extraImages.length > 0 ? (
+            <div className="mb-8 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+              {extraImages.map((img) => (
+                <div
+                  key={img.url}
+                  className="overflow-hidden rounded border border-[var(--border)] bg-[var(--surface)]"
+                >
+                  <img src={img.url} alt="" className="aspect-square h-full w-full object-cover" />
                 </div>
-                {/* Mobile: secondary/detail sequentially under hero (desktop uses right rail). */}
-                {extras.length > 0 && (
-                  <div className="mb-8 space-y-4 lg:hidden">
-                    {extras.map((img) => (
-                      <div
-                        key={img.url}
-                        className="overflow-hidden rounded border border-[var(--border)] bg-[var(--surface)]"
-                      >
-                        <img
-                          src={img.url}
-                          alt={article.title}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            );
-          })()}
+              ))}
+            </div>
+          ) : null}
 
-          {/* Two-column body: text (~68%) + visual/related rail (~32%).
-              Collapses to a single column on mobile/tablet. */}
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_336px]">
-            <div className="min-w-0 max-w-3xl">
+          {/* Desktop: related + ads on the left, body to the right edge.
+              Phone: full-width body, photos already above, ads below. */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:gap-10">
+            <aside className="order-2 space-y-8 lg:order-1 lg:sticky lg:top-20 lg:self-start">
+              {relatedBlock}
+              <AdRail slot="article-left" label={ui.adSlot} className="hidden lg:block" />
+            </aside>
+            <div className="order-1 min-w-0 lg:order-2">
               {/* 6. Table of Contents (TOC) - ONLY if at least 3 headings */}
               {showToc && (
                 <div className="mb-8 rounded border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
@@ -384,96 +467,16 @@ export default async function ArticlePage({
                   </details>
                 );
               })()}
-            </div>
 
-            {/* 10. Right rail — secondary/detail on desktop + related. */}
-            {(() => {
-              const extraImages = (article.images || []).filter((i) => i.role !== 'hero');
-              if (!extraImages.length && relatedArticles.length === 0) return null;
-              return (
-                <aside className="lg:sticky lg:top-20 lg:self-start">
-                  {extraImages.length > 0 && (
-                    <div className="mb-8 hidden space-y-4 lg:block">
-                      {extraImages.map((img) => (
-                        <div key={img.url} className="overflow-hidden rounded border border-[var(--border)] bg-[var(--surface)]">
-                          <img src={img.url} alt={article.title} className="h-full w-full object-cover" />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {relatedArticles.length > 0 && (
-                    <>
-                      <h2 className="font-serif text-lg font-bold text-[var(--text)] mb-4">
-                        Читайте также
-                      </h2>
-                      <div className="space-y-5">
-                        {(() => {
-                          // SP-A-084 — unique stock assets across related thumbs.
-                          const fallbackMap = assignFallbackAssets(relatedArticles);
-                          const usedExact = new Set<string>();
-                          return relatedArticles.map((rel) => {
-                            const rawUrl =
-                              rel.images?.find((i) => i.role === 'hero')?.url || rel.imageUrl;
-                            const display = displayHeroUrl(rel);
-                            let imageUrl = display || undefined;
-                            if (imageUrl) {
-                              if (usedExact.has(imageUrl)) imageUrl = undefined;
-                              else usedExact.add(imageUrl);
-                            }
-                            const fb =
-                              fallbackMap.get(rel.slug) ||
-                              resolveVisualFallback({
-                                slug: rel.slug,
-                                title: rel.title,
-                                category: rel.category,
-                                tags: rel.tags,
-                                summary: rel.summary,
-                                agentId: rel.agentId,
-                              });
-                            return (
-                              <Link
-                                key={rel.slug}
-                                href={`/articles/${rel.slug}`}
-                                className="group flex gap-3 border-b border-[var(--border)] pb-5 last:border-b-0"
-                              >
-                                <MediaThumb
-                                  imageUrl={imageUrl}
-                                  slug={rel.slug}
-                                  title={rel.title}
-                                  category={rel.category}
-                                  tags={rel.tags}
-                                  summary={rel.summary}
-                                  agentId={rel.agentId}
-                                  fallbackSpec={imageUrl ? undefined : fb}
-                                  className="h-16 w-16 aspect-square"
-                                />
-                                <div className="min-w-0">
-                                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                                    {inferPublicCategory({
-                                      category: rel.category,
-                                      title: rel.title,
-                                      tags: rel.tags,
-                                      summary: rel.summary,
-                                    })}
-                                  </div>
-                                  <h3 className="mt-0.5 font-serif text-sm font-bold leading-snug text-[var(--text)] group-hover:text-[var(--accent)] line-clamp-2">
-                                    {rel.title}
-                                  </h3>
-                                  <div className="mt-1 text-[10px] text-[var(--muted)]">
-                                    {formatPublishedAt(rel.publishedAt)} • {rel.readTime}
-                                  </div>
-                                </div>
-                              </Link>
-                            );
-                          });
-                        })()}
-                      </div>
-                    </>
-                  )}
-                </aside>
-              );
-            })()}
+              <ArticlePager
+                currentSlug={article.slug}
+                newer={neighbors.newer}
+                older={neighbors.older}
+                labels={pagerLabels}
+              />
+            </div>
           </div>
+          <AdRail slot="article-bottom" label={ui.adSlot} className="mt-10 lg:hidden" />
         </article>
       </div>
     </main>

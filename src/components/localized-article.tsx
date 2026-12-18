@@ -8,7 +8,15 @@ import {
   listPublishedLocalizations,
 } from '@/data/localizations';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { AdRail } from '@/components/ad-rail';
+import {
+  ArticlePager,
+  BackToTop,
+  MarkArticleRead,
+  ReadBadge,
+} from '@/components/article-reading';
 import { MediaPlaceholder } from '@/components/media-placeholder';
+import { buildArticleNeighbors } from '@/lib/article-neighbors';
 import { articleSwitcherLinks, buildArticleLanguageAlternates } from '@/lib/i18n/article-alternates';
 import {
   LOCALE_UI,
@@ -19,7 +27,7 @@ import {
   localizeReadTime,
   type LocalizationLanguage,
 } from '@/lib/i18n/locales';
-import { displayHeroUrl, preferExactHeroUrl } from '@/lib/homepage-editorial-mix';
+import { preferExactHeroUrl } from '@/lib/homepage-editorial-mix';
 import { inferPublicCategory } from '@/lib/public-labels';
 import { getPublicSiteUrl } from '@/lib/site-url';
 import { disclosureSources } from '@/lib/source-label';
@@ -128,14 +136,38 @@ export function LocalizedArticlePage({
   const sources = disclosureSources({ sourceUrl: canon.sourceUrl });
   const switcher = articleSwitcherLinks({ articleId: canon.id, ruSlug: canon.slug });
 
-  const related = listPublishedLocalizations(language)
-    .filter((l) => l.localizedSlug !== loc.localizedSlug)
-    .slice(0, 3);
+  const published = listPublishedLocalizations(language);
+  const related = published.filter((l) => l.localizedSlug !== loc.localizedSlug).slice(0, 3);
+
+  const neighbors = buildArticleNeighbors({
+    currentSlug: loc.localizedSlug,
+    items: published.map((l) => {
+      const source = articles.find((a) => a.id === l.articleId);
+      return {
+        slug: l.localizedSlug,
+        title: l.localizedTitle,
+        href: `/${language}/articles/${l.localizedSlug}`,
+        publishedAt: source?.publishedAt || l.translatedAt || '1970-01-01T00:00:00.000Z',
+      };
+    }),
+  });
+  const pagerLabels = {
+    previous: ui.prevArticle,
+    next: ui.nextArticle,
+    alreadyRead: ui.alreadyRead,
+    archiveEnd: ui.archiveEnd,
+    backToTop: ui.backToTop,
+    nav: ui.articleNav,
+  };
 
   const readTime = localizeReadTime(canon.readTime, language);
+  const extraImages = (canon.images || []).filter((i) => i.role !== 'hero');
+  const hero = canonicalHeroUrl(canon);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1580px] px-4 py-8 sm:px-6 lg:px-8">
+      <MarkArticleRead slug={loc.localizedSlug} />
+      <BackToTop label={ui.backToTop} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link
           href={localeHomePath(language)}
@@ -171,26 +203,56 @@ export function LocalizedArticlePage({
         ) : null}
       </div>
 
-      {/* SP-A-100F: same story → same media from canonical RU article. */}
-      {(() => {
-        const hero = canonicalHeroUrl(canon);
-        return (
-          <div className={hero ? 'my-8' : 'my-5'}>
-            <MediaPlaceholder
-              slug={canon.slug}
-              category={canon.category}
-              title={loc.localizedTitle}
-              tags={canon.tags}
-              summary={loc.localizedExcerpt || canon.summary}
-              agentId={canon.agentId}
-              imageUrl={preferExactHeroUrl(canon)}
-              aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
-              compactFallback={!hero}
-            />
-          </div>
-        );
-      })()}
+      <div className={hero ? 'my-8' : 'my-5'}>
+        <MediaPlaceholder
+          slug={canon.slug}
+          category={canon.category}
+          title={loc.localizedTitle}
+          tags={canon.tags}
+          summary={loc.localizedExcerpt || canon.summary}
+          agentId={canon.agentId}
+          imageUrl={preferExactHeroUrl(canon)}
+          aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
+          compactFallback={!hero}
+        />
+      </div>
+      {extraImages.length > 0 ? (
+        <div className="mb-8 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {extraImages.map((img) => (
+            <div
+              key={img.url}
+              className="overflow-hidden rounded border border-[var(--border)] bg-[var(--surface)]"
+            >
+              <img src={img.url} alt="" className="aspect-square h-full w-full object-cover" />
+            </div>
+          ))}
+        </div>
+      ) : null}
 
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:gap-10">
+        <aside className="order-2 space-y-8 lg:order-1 lg:sticky lg:top-20 lg:self-start">
+          {related.length > 0 ? (
+            <section>
+              <h2 className="font-serif text-lg font-bold text-[var(--text)]">{ui.related}</h2>
+              <ul className="mt-4 space-y-4">
+                {related.map((r) => (
+                  <li key={r.localizedSlug}>
+                    <Link
+                      href={`/${language}/articles/${r.localizedSlug}`}
+                      className="font-serif text-base font-semibold text-[var(--text)] transition hover:text-[var(--accent)]"
+                    >
+                      {r.localizedTitle}
+                      <ReadBadge slug={r.localizedSlug} label={ui.alreadyRead} />
+                    </Link>
+                    <p className="mt-1 text-xs text-[var(--muted)]">{r.localizedExcerpt}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <AdRail slot="article-left" label={ui.adSlot} className="hidden lg:block" />
+        </aside>
+        <div className="order-1 min-w-0 lg:order-2">
       <div className="article-body">{renderParagraphs(loc.localizedContent)}</div>
 
       <div className="mt-8 border-t border-[var(--border)] pt-4 text-xs text-[var(--muted)]">
@@ -231,24 +293,15 @@ export function LocalizedArticlePage({
         </details>
       ) : null}
 
-      {related.length > 0 ? (
-        <section className="mt-12 border-t border-[var(--border)] pt-6">
-          <h2 className="font-serif text-lg font-bold text-[var(--text)]">{ui.related}</h2>
-          <ul className="mt-4 space-y-4">
-            {related.map((r) => (
-              <li key={r.localizedSlug}>
-                <Link
-                  href={`/${language}/articles/${r.localizedSlug}`}
-                  className="font-serif text-base font-semibold text-[var(--text)] transition hover:text-[var(--accent)]"
-                >
-                  {r.localizedTitle}
-                </Link>
-                <p className="mt-1 text-xs text-[var(--muted)]">{r.localizedExcerpt}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <ArticlePager
+        currentSlug={loc.localizedSlug}
+        newer={neighbors.newer}
+        older={neighbors.older}
+        labels={pagerLabels}
+      />
+        </div>
+      </div>
+      <AdRail slot="article-bottom" label={ui.adSlot} className="mt-10 lg:hidden" />
     </main>
   );
 }

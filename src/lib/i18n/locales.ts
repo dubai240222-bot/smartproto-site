@@ -55,6 +55,13 @@ export type LocaleUi = {
   sourceLabel: string;
   originalPublication: string;
   related: string;
+  prevArticle: string;
+  nextArticle: string;
+  alreadyRead: string;
+  archiveEnd: string;
+  backToTop: string;
+  adSlot: string;
+  articleNav: string;
   readTime: string;
   authorLabel: string;
   homeFeed: string;
@@ -89,6 +96,13 @@ export const LOCALE_UI: Record<AppLocale, LocaleUi> = {
     sourceLabel: 'Источник',
     originalPublication: 'Оригинальная публикация',
     related: 'Читайте также',
+    prevArticle: 'Предыдущая',
+    nextArticle: 'Следующая · архив',
+    alreadyRead: 'Уже читали',
+    archiveEnd: 'Это самый ранний материал в архиве.',
+    backToTop: 'Наверх',
+    adSlot: 'Реклама',
+    articleNav: 'Навигация по статьям',
     readTime: 'мин',
     authorLabel: 'Автор',
     homeFeed: 'Лента',
@@ -122,6 +136,13 @@ export const LOCALE_UI: Record<AppLocale, LocaleUi> = {
     sourceLabel: 'Source',
     originalPublication: 'Original publication',
     related: 'Related reading',
+    prevArticle: 'Previous',
+    nextArticle: 'Next · archive',
+    alreadyRead: 'Already read',
+    archiveEnd: 'This is the oldest story in the archive.',
+    backToTop: 'Back to top',
+    adSlot: 'Advertisement',
+    articleNav: 'Article navigation',
     readTime: 'min',
     authorLabel: 'Author',
     homeFeed: 'Latest',
@@ -155,6 +176,13 @@ export const LOCALE_UI: Record<AppLocale, LocaleUi> = {
     sourceLabel: 'Kaynak',
     originalPublication: 'Orijinal yayın',
     related: 'İlgili yazılar',
+    prevArticle: 'Önceki',
+    nextArticle: 'Sonraki · arşiv',
+    alreadyRead: 'Okundu',
+    archiveEnd: 'Arşivdeki en eski yazı bu.',
+    backToTop: 'Yukarı',
+    adSlot: 'Reklam',
+    articleNav: 'Yazı gezintisi',
     readTime: 'dk',
     authorLabel: 'Yazar',
     homeFeed: 'Son yazılar',
