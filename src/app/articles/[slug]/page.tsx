@@ -13,7 +13,7 @@ import {
   resolveVisualFallback,
 } from '@/lib/visual-fallback';
 import { inferPublicCategory } from '@/lib/public-labels';
-import { displayHeroUrl } from '@/lib/homepage-editorial-mix';
+import { displayHeroUrl, preferExactHeroUrl } from '@/lib/homepage-editorial-mix';
 import { disclosureSources } from '@/lib/source-label';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { articleSwitcherLinks, buildArticleLanguageAlternates } from '@/lib/i18n/article-alternates';
@@ -277,7 +277,7 @@ export default async function ArticlePage({
                     tags={article.tags}
                     summary={article.summary}
                     agentId={article.agentId}
-                    imageUrl={displayHeroUrl(article)}
+                    imageUrl={preferExactHeroUrl(article)}
                     description={hero ? 'Иллюстрация к материалу' : undefined}
                     aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
                     compactFallback={!hero}
