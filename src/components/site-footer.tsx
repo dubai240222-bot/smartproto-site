@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { detectLocaleFromPath } from '@/components/language-switcher';
 import { LOCALE_UI } from '@/lib/i18n/locales';
+import { PUBLIC_CONTACT_EMAIL } from '@/lib/contact-public';
 
 export function SiteFooter() {
   const pathname = usePathname() || '/';
@@ -17,6 +18,18 @@ export function SiteFooter() {
         <div className="mt-4 space-y-1.5">
           <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
             {ui.footerEditorial}
+          </p>
+          <p>
+            <a href="/contact" className="text-[var(--text)] transition hover:text-[var(--accent)]">
+              {ui.footerContact}
+            </a>
+            {' · '}
+            <a
+              href={`mailto:${PUBLIC_CONTACT_EMAIL}`}
+              className="text-[var(--text)] transition hover:text-[var(--accent)]"
+            >
+              {PUBLIC_CONTACT_EMAIL}
+            </a>
           </p>
           <p>
             <a href="/scout" className="text-[var(--text)] transition hover:text-[var(--accent)]">

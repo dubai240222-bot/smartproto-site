@@ -28,6 +28,8 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       EDITORIAL_DOOR_SECRET: ${EDITORIAL_DOOR_SECRET}
       SMARTPROTO_NEWS_PIN: ${SMARTPROTO_NEWS_PIN}
+      SMARTPROTO_DATA_DIR: /app/data
+      SMARTPROTO_CONTACT_EMAIL: ${SMARTPROTO_CONTACT_EMAIL:-energys1986@gmail.com}
     volumes:
       - ../data:/app/data
       - ../images:/app/public/media
