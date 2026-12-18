@@ -6,6 +6,7 @@
  */
 import Database from 'better-sqlite3';
 import {
+  BANNED_STOCK_PHOTO_IDS,
   CATEGORY_STOCK,
   MIN_TEMPLATES_PER_CATEGORY,
   assignFallbackAssets,
@@ -17,6 +18,7 @@ import {
   type VisualCategoryKey,
 } from '../src/lib/visual-fallback';
 import { inferPublicCategory } from '../src/lib/public-labels';
+import { getThematicFallback } from '../src/lib/collectors/image-extractor';
 
 type Row = {
   slug: string;
@@ -70,6 +72,12 @@ function main() {
       console.error(`FAIL ${k}: duplicate template ids/urls`);
       process.exit(1);
     }
+    for (const asset of pool) {
+      if (BANNED_STOCK_PHOTO_IDS.some((id) => asset.url.includes(id))) {
+        console.error(`FAIL ${k}: banned stock ${asset.id} ${asset.url}`);
+        process.exit(1);
+      }
+    }
   }
 
   // Synthetic control set
@@ -116,6 +124,26 @@ function main() {
   if (unique.size !== ids.length) {
     console.error('FAIL adjacent uniqueness');
     process.exitCode = 1;
+  }
+
+  const aiSiblings = [1, 2, 3, 4, 5].map((n) => ({
+    slug: `ai-${n}`,
+    title: `GPT model demo ${n}`,
+    category: 'ИИ',
+  }));
+  const aiAssigned = assignFallbackAssets(aiSiblings);
+  const aiIds = [...aiAssigned.values()].map((s) => s.assetId);
+  console.log(`AI_CAROUSEL unique=${new Set(aiIds).size}/${aiIds.length} ids=${aiIds.join(',')}`);
+  if (new Set(aiIds).size !== aiIds.length) {
+    console.error('FAIL AI carousel uniqueness');
+    process.exitCode = 1;
+  }
+  for (const n of [1, 2, 3, 4, 5]) {
+    const url = getThematicFallback(`GPT model demo ${n}`, 'ИИ', `ai-tick-${n}`) || '';
+    if (BANNED_STOCK_PHOTO_IDS.some((id) => url.includes(id))) {
+      console.error(`FAIL thematic still banned: ${url}`);
+      process.exitCode = 1;
+    }
   }
 
   // Gray wall regression: every resolve must have imageUrl

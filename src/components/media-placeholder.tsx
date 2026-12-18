@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  isBannedStockPhoto,
   resolveVisualFallback,
   visualFallbackToneClass,
   type VisualCategoryKey,
@@ -168,7 +169,7 @@ export function MediaThumb({
     fallbackSpec,
   });
 
-  if (!imageUrl || hasError) {
+  if (!imageUrl || hasError || isBannedStockPhoto(imageUrl)) {
     return (
       <FallbackTile
         spec={spec}
@@ -222,7 +223,7 @@ export function MediaPlaceholder({
     fallbackSpec,
   });
 
-  if (imageUrl && !hasError) {
+  if (imageUrl && !hasError && !isBannedStockPhoto(imageUrl)) {
     return (
       <div
         className={`relative overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] ${aspectRatio} ${className}`}

@@ -19,7 +19,7 @@ import {
   localizeReadTime,
   type LocalizationLanguage,
 } from '@/lib/i18n/locales';
-import { displayHeroUrl } from '@/lib/homepage-editorial-mix';
+import { displayHeroUrl, preferExactHeroUrl } from '@/lib/homepage-editorial-mix';
 import { inferPublicCategory } from '@/lib/public-labels';
 import { getPublicSiteUrl } from '@/lib/site-url';
 import { disclosureSources } from '@/lib/source-label';
@@ -183,7 +183,7 @@ export function LocalizedArticlePage({
               tags={canon.tags}
               summary={loc.localizedExcerpt || canon.summary}
               agentId={canon.agentId}
-              imageUrl={hero ? displayHeroUrl(canon) || hero : undefined}
+              imageUrl={preferExactHeroUrl(canon)}
               aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
               compactFallback={!hero}
             />
