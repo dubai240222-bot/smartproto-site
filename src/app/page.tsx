@@ -12,7 +12,7 @@ import {
 } from '@/components/article-card';
 
 const FRONT_SLOT_COUNT = 14; // lead + rail5 + grid4 + quick4
-const PAST_PAGE_SIZE = 10;
+const PAST_PAGE_SIZE = 14; // ~35 pages when the clip holds 500 stories
 
 function textBlob(a: Article): string {
   const tags = Array.isArray(a.tags) ? a.tags.join(' ') : '';

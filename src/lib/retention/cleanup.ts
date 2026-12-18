@@ -1,8 +1,8 @@
 /**
  * SP-A-074 — SmartProto retention / night cleanup.
  *
- * Delete oldest articles only when ALL hold:
- *   age > RETENTION_DAYS AND remaining >= MIN_ARTICLES AND run deletes < MAX_DELETE_PER_RUN
+ * Clip size: keep MIN_ARTICLES (default 500). When count > MIN, delete the
+ * oldest first (FIFO). Age days are informational only — never shrink below MIN.
  */
 
 import fs from 'node:fs';
@@ -58,12 +58,12 @@ export type RetentionPlan = {
 };
 
 export function loadRetentionConfig(env: NodeJS.ProcessEnv = process.env): RetentionConfig {
-  const retentionDays = Number(env.SMARTPROTO_RETENTION_DAYS ?? 10);
-  const minArticles = Number(env.SMARTPROTO_MIN_ARTICLES ?? 100);
+  const retentionDays = Number(env.SMARTPROTO_RETENTION_DAYS ?? 3650);
+  const minArticles = Number(env.SMARTPROTO_MIN_ARTICLES ?? 500);
   const maxDeletePerRun = Number(env.SMARTPROTO_MAX_DELETE_PER_RUN ?? 25);
   return {
-    retentionDays: Number.isFinite(retentionDays) && retentionDays > 0 ? retentionDays : 10,
-    minArticles: Number.isFinite(minArticles) && minArticles > 0 ? minArticles : 100,
+    retentionDays: Number.isFinite(retentionDays) && retentionDays > 0 ? retentionDays : 3650,
+    minArticles: Number.isFinite(minArticles) && minArticles > 0 ? minArticles : 500,
     maxDeletePerRun:
       Number.isFinite(maxDeletePerRun) && maxDeletePerRun > 0 ? Math.floor(maxDeletePerRun) : 25,
   };
@@ -166,11 +166,11 @@ export function buildRetentionPlan(opts: {
   const older = sortedAsc.filter((a) => ageDays(a.publishedAt, now) > config.retentionDays);
   const olderThanRetention = older.length;
 
-  // How many can we delete without going below MIN_ARTICLES?
-  const headroom = Math.max(0, totalArticles - config.minArticles);
-  const eligibleToDelete = Math.min(olderThanRetention, headroom);
+  // FIFO clip: delete oldest only while remaining stays at MIN_ARTICLES.
+  const surplus = Math.max(0, totalArticles - config.minArticles);
+  const eligibleToDelete = surplus;
   const wouldDelete = Math.min(eligibleToDelete, config.maxDeletePerRun);
-  const toDelete = older.slice(0, wouldDelete);
+  const toDelete = sortedAsc.slice(0, wouldDelete);
 
   const deleteSlugs = new Set(toDelete.map((a) => a.slug));
   const articles: ArticleDeletionPlan[] = [];

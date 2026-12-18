@@ -6,7 +6,7 @@ import { sortArticlesByPublishedDate } from '@/lib/article-utils';
 
 export const dynamic = 'force-dynamic';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 16; // ~32 pages at 500 stories
 
 export default async function AllArticlesPage({
   searchParams,
