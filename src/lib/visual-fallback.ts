@@ -593,7 +593,10 @@ export function resolveVisualFallback(opts: {
   );
 }
 
-/** Assign unique stock assets across a list (homepage / related). */
+/**
+ * Assign unique stock assets across a list (homepage / related).
+ * Only for tiles that have no exact subject photo. Never overwrite /api/media.
+ */
 export function assignFallbackAssets<T extends { slug: string; title?: string; category?: string; tags?: string[]; summary?: string; agentId?: string }>(
   items: T[],
 ): Map<string, VisualFallbackSpec> {

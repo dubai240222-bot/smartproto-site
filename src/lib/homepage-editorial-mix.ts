@@ -100,6 +100,19 @@ export function displayHeroUrl(article: Article): string | undefined {
   return url;
 }
 
+/**
+ * Exact subject photo wins. Category banners only if there is no own photo
+ * (or the stored URL is a banned wire-PCB / jumper stock shot).
+ */
+export function preferExactHeroUrl(article: Article): string | undefined {
+  const url = articleHeroUrl(article);
+  if (!url) return undefined;
+  if (isBannedStockPhoto(url)) return undefined;
+  if (/\/api\/media\/|\/media\//i.test(url)) return url;
+  if (isWeakHeroUrl(url)) return undefined;
+  return url;
+}
+
 /** Newest article as lead; rest stays chronological. */
 export function pickRotatingLead(
   feed: Article[],
