@@ -10,6 +10,7 @@ import {
   QuickNewsBlock,
   QuickUpdateItem,
 } from '@/components/article-card';
+import { assignFallbackAssets } from '@/lib/visual-fallback';
 
 const FRONT_SLOT_COUNT = 14; // lead + rail5 + grid4 + quick4
 const PAST_PAGE_SIZE = 14; // ~35 pages when the clip holds 500 stories
@@ -179,6 +180,17 @@ export default async function HomePage({
     ? filterArticlesByCategory(activeCategory, sortedArticles)
     : [];
 
+  const fallbackMap = assignFallbackAssets(
+    [
+      leadStory,
+      ...leadRail,
+      ...gridStories,
+      ...quickNews,
+      ...pastPageArticles,
+      ...filteredArticles,
+    ].filter(Boolean),
+  );
+
   const thematicNavigator = (
     <ThematicNavigator activeCategory={activeCategory} articles={sortedArticles} />
   );
@@ -211,7 +223,11 @@ export default async function HomePage({
               {filteredArticles.length > 0 ? (
                 <div className="divide-y divide-[var(--border)]">
                   {filteredArticles.map((article) => (
-                    <QuickUpdateItem key={article.slug} article={article} />
+                    <QuickUpdateItem
+                      key={article.slug}
+                      article={article}
+                      fallbackSpec={fallbackMap.get(article.slug)}
+                    />
                   ))}
                 </div>
               ) : (
@@ -235,7 +251,9 @@ export default async function HomePage({
             {/* 1. TOP / LEAD AREA — denser: shorter hero + fuller rail */}
             <section className="grid items-start gap-3 border-b border-[var(--border)] pb-3 lg:grid-cols-12 lg:gap-4 lg:pb-4">
               <div className="lg:col-span-7 xl:col-span-8">
-                {leadStory ? <LeadStory article={leadStory} /> : null}
+                {leadStory ? (
+                  <LeadStory article={leadStory} fallbackSpec={fallbackMap.get(leadStory.slug)} />
+                ) : null}
               </div>
               <aside className="flex flex-col lg:col-span-5 xl:col-span-4 lg:border-l lg:border-[var(--border)] lg:pl-4">
                 <div className="mb-1 flex items-center justify-between border-b border-[var(--border)] pb-1">
@@ -251,7 +269,11 @@ export default async function HomePage({
                 </div>
                 <div className="flex-1">
                   {leadRail.map((article) => (
-                    <LeadRailItem key={article.slug} article={article} />
+                    <LeadRailItem
+                      key={article.slug}
+                      article={article}
+                      fallbackSpec={fallbackMap.get(article.slug)}
+                    />
                   ))}
                 </div>
               </aside>
@@ -265,7 +287,11 @@ export default async function HomePage({
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                   {gridStories.map((article) => (
-                    <GridStoryCard key={article.slug} article={article} />
+                    <GridStoryCard
+                      key={article.slug}
+                      article={article}
+                      fallbackSpec={fallbackMap.get(article.slug)}
+                    />
                   ))}
                 </div>
               </section>
@@ -279,7 +305,11 @@ export default async function HomePage({
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-2.5">
                   {quickNews.map((article) => (
-                    <QuickNewsBlock key={article.slug} article={article} />
+                    <QuickNewsBlock
+                      key={article.slug}
+                      article={article}
+                      fallbackSpec={fallbackMap.get(article.slug)}
+                    />
                   ))}
                 </div>
               </section>
@@ -300,7 +330,11 @@ export default async function HomePage({
               </div>
               <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {pastPageArticles.map((article) => (
-                  <LeadRailItem key={`past-${article.slug}`} article={article} />
+                  <LeadRailItem
+                    key={`past-${article.slug}`}
+                    article={article}
+                    fallbackSpec={fallbackMap.get(article.slug)}
+                  />
                 ))}
               </div>
               <PastNewsPager

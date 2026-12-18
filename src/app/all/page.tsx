@@ -1,6 +1,7 @@
 ﻿import Link from 'next/link';
 import { getAllArticles } from '@/data/articles';
 import { GridStoryCard, LeadRailItem } from '@/components/article-card';
+import { assignFallbackAssets } from '@/lib/visual-fallback';
 import { PastNewsPager } from '@/components/past-news-pager';
 import { sortArticlesByPublishedDate } from '@/lib/article-utils';
 
@@ -24,6 +25,7 @@ export default async function AllArticlesPage({
 
   const leadGrid = pageItems.slice(0, 8);
   const restList = pageItems.slice(8);
+  const fallbackMap = assignFallbackAssets(pageItems);
 
   return (
     <main className="home-editorial min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -59,7 +61,11 @@ export default async function AllArticlesPage({
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {leadGrid.map((article) => (
-                    <GridStoryCard key={article.slug} article={article} />
+                    <GridStoryCard
+                      key={article.slug}
+                      article={article}
+                      fallbackSpec={fallbackMap.get(article.slug)}
+                    />
                   ))}
                 </div>
               </section>
@@ -72,7 +78,11 @@ export default async function AllArticlesPage({
                 </div>
                 <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                   {restList.map((article) => (
-                    <LeadRailItem key={article.slug} article={article} />
+                    <LeadRailItem
+                      key={article.slug}
+                      article={article}
+                      fallbackSpec={fallbackMap.get(article.slug)}
+                    />
                   ))}
                 </div>
               </section>

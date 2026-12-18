@@ -62,6 +62,17 @@ export interface VisualFallbackSpec {
 
 export const MIN_TEMPLATES_PER_CATEGORY = 5;
 
+/** Torn 1980s PCB / jumper-wire benches — never as editorial banners. */
+export const BANNED_STOCK_PHOTO_IDS = [
+  'photo-1518770660439-4636190af475',
+  'photo-1558346490-a72e53ae2d4f',
+] as const;
+
+export function isBannedStockPhoto(url: string | undefined | null): boolean {
+  if (!url) return false;
+  return BANNED_STOCK_PHOTO_IDS.some((id) => url.includes(id));
+}
+
 /** Subject brands only — not news outlets. */
 const BRAND_RULES: { re: RegExp; name: string; mark?: string; cat?: VisualCategoryKey }[] = [
   { re: /\bopenai\b|\bchat\s*gpt\b|\bgpt-?\d|aardvark|\bastra\b/i, name: 'OpenAI', mark: 'O', cat: 'ai_future' },
@@ -214,10 +225,10 @@ function stock(id: string, photoId: string, scene: string): VisualStockAsset {
 export const CATEGORY_STOCK: Record<VisualCategoryKey, VisualStockAsset[]> = {
   ai_future: [
     stock('ai_future-1', 'photo-1677442136019-21780ecad995', 'neural glow desk'),
-    stock('ai_future-2', 'photo-1620712943543-bcc4688e7485', 'robot face close'),
-    stock('ai_future-3', 'photo-1485827404703-89b55fcc595e', 'white studio robot'),
-    stock('ai_future-4', 'photo-1676299080920-8ac4c4c0d0e8', 'circuit light trails'),
-    stock('ai_future-5', 'photo-1655720828018-edd2daec9349', 'ai headset collab'),
+    stock('ai_future-2', 'photo-1676299080920-8ac4c4c0d0e8', 'neon data trails'),
+    stock('ai_future-3', 'photo-1655720828018-edd2daec9349', 'ai headset collab'),
+    stock('ai_future-4', 'photo-1635070041078-e363dbe005cb', 'abstract tech orb'),
+    stock('ai_future-5', 'photo-1504639725590-34d0984388bd', 'hologram hands'),
   ],
   robotics: [
     stock('robotics-1', 'photo-1485827404703-89b55fcc595e', 'friendly lab robot'),
@@ -277,14 +288,14 @@ export const CATEGORY_STOCK: Record<VisualCategoryKey, VisualStockAsset[]> = {
   ],
   future_tech: [
     stock('future_tech-1', 'photo-1451187580459-43490279c0fa', 'earth night grid'),
-    stock('future_tech-2', 'photo-1518770660439-4636190af475', 'circuit board vivid'),
+    stock('future_tech-2', 'photo-1488590528505-98d2b5aba04b', 'laptop glow code'),
     stock('future_tech-3', 'photo-1526374965328-7f61d4dc18c5', 'matrix light'),
     stock('future_tech-4', 'photo-1504639725590-34d0984388bd', 'hologram hands'),
     stock('future_tech-5', 'photo-1635070041078-e363dbe005cb', 'abstract tech orb'),
   ],
   gadget: [
     stock('gadget-1', 'photo-1519389950473-47ba0277781c', 'desk gadgets'),
-    stock('gadget-2', 'photo-1558346490-a72e53ae2d4f', 'color jumper bench'),
+    stock('gadget-2', 'photo-1498049794561-7780e7231661', 'modern devices desk'),
     stock('gadget-3', 'photo-1468495244123-6c6c332eeece', 'wearable watch'),
     stock('gadget-4', 'photo-1505740420928-5e560c06d30e', 'headphones product'),
     stock('gadget-5', 'photo-1526170375885-4d8ecf77b99f', 'camera gear'),
@@ -429,8 +440,31 @@ export function hashSlug(input: string): number {
 }
 
 export function getCategoryStock(categoryKey: VisualCategoryKey): VisualStockAsset[] {
-  const pool = CATEGORY_STOCK[categoryKey] || CATEGORY_STOCK.future_tech;
-  return pool;
+  const pool = (CATEGORY_STOCK[categoryKey] || CATEGORY_STOCK.future_tech).filter(
+    (a) => !isBannedStockPhoto(a.url),
+  );
+  return pool.length ? pool : CATEGORY_STOCK.future_tech.filter((a) => !isBannedStockPhoto(a.url));
+}
+
+const recentStockByCat = new Map<VisualCategoryKey, string[]>();
+
+/** Consecutive publishes skip the last 4 assets in the same category. */
+export function pickRotatingStockAsset(opts: {
+  categoryKey: VisualCategoryKey;
+  slug?: string;
+  avoidAssetIds?: Iterable<string>;
+}): VisualStockAsset {
+  const recent = recentStockByCat.get(opts.categoryKey) || [];
+  const asset = pickStockAsset({
+    categoryKey: opts.categoryKey,
+    slug: opts.slug,
+    avoidAssetIds: [...recent, ...(opts.avoidAssetIds || [])],
+  });
+  recentStockByCat.set(
+    opts.categoryKey,
+    [...recent.filter((id) => id !== asset.id), asset.id].slice(-4),
+  );
+  return asset;
 }
 
 /**

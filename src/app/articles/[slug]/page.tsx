@@ -277,7 +277,7 @@ export default async function ArticlePage({
                     tags={article.tags}
                     summary={article.summary}
                     agentId={article.agentId}
-                    imageUrl={hero ? displayHeroUrl(article) || hero : undefined}
+                    imageUrl={displayHeroUrl(article)}
                     description={hero ? 'Иллюстрация к материалу' : undefined}
                     aspectRatio={hero ? 'aspect-[16/8]' : 'aspect-[16/7]'}
                     compactFallback={!hero}

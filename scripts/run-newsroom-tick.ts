@@ -80,7 +80,11 @@ import {
   resolveNewsQuotaPolicy,
   type NewsQuotaPolicy,
 } from '../src/lib/newsroom/daily-quota';
-import { resolveVisualFallback, getCategoryStock } from '../src/lib/visual-fallback';
+import {
+  resolveVisualFallback,
+  getCategoryStock,
+  isBannedStockPhoto,
+} from '../src/lib/visual-fallback';
 import {
   countReserveItems,
   loadReserveTarget,
@@ -199,12 +203,17 @@ async function ensureSoftHeroImages(opts: {
   };
 
   const fb = (opts.fallbackUrl || '').trim();
-  if (fb && /^https?:\/\//i.test(fb) && (await passesImageQualityGate(fb))) {
+  if (
+    fb &&
+    /^https?:\/\//i.test(fb) &&
+    !isBannedStockPhoto(fb) &&
+    (await passesImageQualityGate(fb))
+  ) {
     const got = await tryDownload(fb, 'source/og');
     if (got.length) return got;
   }
 
-  const thematic = getThematicFallback(opts.title, opts.category || '');
+  const thematic = getThematicFallback(opts.title, opts.category || '', opts.slug);
   if (thematic) {
     const got = await tryDownload(thematic, 'thematic');
     if (got.length) return got;

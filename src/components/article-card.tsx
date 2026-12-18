@@ -6,6 +6,7 @@ import { formatAuthorByline, resolveAuthorForArticle } from '@/lib/authors';
 import { MediaPlaceholder, MediaThumb } from '@/components/media-placeholder';
 import { inferPublicCategory } from '@/lib/public-labels';
 import { displayHeroUrl } from '@/lib/homepage-editorial-mix';
+import type { VisualFallbackSpec } from '@/lib/visual-fallback';
 
 export function CategoryTags({
   category,
@@ -93,7 +94,13 @@ function hasHeroImage(article: Article): boolean {
 /* -------------------------------------------------------------------------- */
 
 /** LEAD: large hero story — shorter image, skip weak logo tiles. */
-export function LeadStory({ article }: { article: Article }) {
+export function LeadStory({
+  article,
+  fallbackSpec,
+}: {
+  article: Article;
+  fallbackSpec?: VisualFallbackSpec;
+}) {
   const hero = displayHeroUrl(article);
   return (
     <article className="group space-y-1.5">
@@ -105,6 +112,7 @@ export function LeadStory({ article }: { article: Article }) {
           tags={article.tags}
           summary={article.summary}
           agentId={article.agentId}
+          fallbackSpec={fallbackSpec}
           imageUrl={hero}
           aspectRatio="aspect-[2/1] sm:aspect-[21/9]"
           compactFallback
@@ -134,7 +142,13 @@ export function LeadStory({ article }: { article: Article }) {
 }
 
 /** LEAD rail / past feed: compact row with small thumb. */
-export function LeadRailItem({ article }: { article: Article }) {
+export function LeadRailItem({
+  article,
+  fallbackSpec,
+}: {
+  article: Article;
+  fallbackSpec?: VisualFallbackSpec;
+}) {
   const hero = displayHeroUrl(article);
   return (
     <article className="group flex items-start gap-2.5 border-b border-[var(--border)] py-2 last:border-b-0 last:pb-0 first:pt-0">
@@ -147,6 +161,7 @@ export function LeadRailItem({ article }: { article: Article }) {
           tags={article.tags}
           summary={article.summary}
           agentId={article.agentId}
+          fallbackSpec={fallbackSpec}
           className="h-[52px] w-[72px] sm:h-[56px] sm:w-[80px]"
         />
       </Link>
@@ -165,7 +180,13 @@ export function LeadRailItem({ article }: { article: Article }) {
 }
 
 /** CARD: equal grid cell — skip weak logos; denser meta. */
-export function GridStoryCard({ article }: { article: Article }) {
+export function GridStoryCard({
+  article,
+  fallbackSpec,
+}: {
+  article: Article;
+  fallbackSpec?: VisualFallbackSpec;
+}) {
   const hero = displayHeroUrl(article);
 
   return (
@@ -178,6 +199,7 @@ export function GridStoryCard({ article }: { article: Article }) {
           tags={article.tags}
           summary={article.summary}
           agentId={article.agentId}
+          fallbackSpec={fallbackSpec}
           imageUrl={hero}
           aspectRatio="aspect-[16/10]"
           compactFallback={!hero}
@@ -205,7 +227,13 @@ export function GridStoryCard({ article }: { article: Article }) {
 }
 
 /** QUICK: short note with small photo. */
-export function QuickNewsBlock({ article }: { article: Article }) {
+export function QuickNewsBlock({
+  article,
+  fallbackSpec,
+}: {
+  article: Article;
+  fallbackSpec?: VisualFallbackSpec;
+}) {
   const hero = displayHeroUrl(article);
   return (
     <article className="group flex h-full gap-2.5 border border-[var(--border)] bg-[var(--surface)] p-2 sm:p-2.5">
@@ -218,6 +246,7 @@ export function QuickNewsBlock({ article }: { article: Article }) {
           tags={article.tags}
           summary={article.summary}
           agentId={article.agentId}
+          fallbackSpec={fallbackSpec}
           className="h-[64px] w-[88px] sm:h-[72px] sm:w-[96px]"
         />
       </Link>
@@ -440,7 +469,13 @@ export function ArsTechnicaCard({ article }: { article: Article }) {
 /* 4. Quick Update Item: Minimal Chronological Feed Row (No heavy card)       */
 /* -------------------------------------------------------------------------- */
 /** Category / archive list row — denser editorial, same DNA as LeadRailItem. */
-export function QuickUpdateItem({ article }: { article: Article }) {
+export function QuickUpdateItem({
+  article,
+  fallbackSpec,
+}: {
+  article: Article;
+  fallbackSpec?: VisualFallbackSpec;
+}) {
   const hero = displayHeroUrl(article);
   return (
     <article className="group flex items-start gap-3 border-b border-[var(--border)] py-3 last:border-b-0 sm:gap-4">
@@ -473,6 +508,7 @@ export function QuickUpdateItem({ article }: { article: Article }) {
           tags={article.tags}
           summary={article.summary}
           agentId={article.agentId}
+          fallbackSpec={fallbackSpec}
           className="h-[72px] w-[96px] sm:h-[88px] sm:w-[120px]"
         />
       </Link>
